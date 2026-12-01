@@ -2,11 +2,6 @@ name: Build Pixel Sidebar APK
 
 on:
   push:
-    branches:
-      - design/material-you-pixel
-      - feature/material-you-floating-sidebar
-      - feature/sidebar-oem-additions-material-you
-      - main
     paths:
       - "app/**"
       - "src/**"
@@ -18,23 +13,23 @@ on:
       - "app.json"
       - "tsconfig.json"
       - ".github/workflows/**"
+  pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
-  group: pixel-sidebar-build
-  cancel-in-progress: false
+  group: pixel-sidebar-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout current design branch (no upstream overwrite)
+      - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }}
           fetch-depth: 1
 
       - name: Set up Java
@@ -55,23 +50,49 @@ jobs:
       - name: TypeScript validation
         run: npx tsc --noEmit
 
-      - name: Build standalone Android debug APK
+      - name: Lint
+        run: npx expo lint
+
+      - name: Build standalone Android release APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleRelease --stacktrace
 
-      - name: Verify standalone JavaScript bundle in APK
+      - name: Verify the JavaScript bundle is embedded
         shell: bash
         run: |
-          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          APK="android/app/build/outputs/apk/release/app-release.apk"
           test -f "$APK"
           unzip -l "$APK" | grep -F "assets/index.android.bundle"
           echo "Verified: JavaScript bundle is embedded in the APK."
 
-      - name: Upload standalone debug APK
+      - name: Verify the APK signature
+        shell: bash
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          APKSIGNER="$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)/apksigner"
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          "$APKSIGNER" verify --print-certs "$APK" | tee /tmp/certs.txt
+          grep -q "Signer #1 certificate SHA-1 digest" /tmp/certs.txt
+
+      - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
-          name: pixel-sidebar-material-you-debug
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: pixel-sidebar-release
+          path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+
+      - name: Publish release
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="$(grep -m1 'versionName' android/app/build.gradle | sed 's/.*"\(.*\)".*/\1/')"
+          TAG="v${VERSION}-${GITHUB_RUN_NUMBER}"
+          APK_NAME="PixelSidebar-${VERSION}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$APK_NAME"
+          gh release create "$TAG" "$APK_NAME" \
+            --title "Pixel Sidebar ${VERSION}" \
+            --notes "Signed release built from ${GITHUB_SHA} by GitHub Actions." \
+            --latest

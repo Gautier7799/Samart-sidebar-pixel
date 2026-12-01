@@ -543,7 +543,9 @@ class SidebarOverlayService : Service() {
         val sectionHeaders = (if (recents.isNotEmpty()) dp(22) else 0) +
             (if (recents.isNotEmpty() && pkgs.isNotEmpty()) dp(22) else 0)
         val appH = dp(24) + if (totalAppCount == 0) dp(68) else totalAppCount * dp(72) + sectionHeaders
-        val panelHeight = (dp(68) + appH).coerceAtMost(maxPanelHeight).coerceAtMost(screenHeight)
+        // 76dp button plus its 4dp top and bottom margins, otherwise the last row gets clipped.
+        val toolsHeaderHeight = dp(84)
+        val panelHeight = (toolsHeaderHeight + appH).coerceAtMost(maxPanelHeight).coerceAtMost(screenHeight)
         val handleCenterY = (prefs.position * screenHeight).toInt()
         val panelY = (handleCenterY - panelHeight / 2).coerceIn(0, maxOf(0, screenHeight - panelHeight))
 
