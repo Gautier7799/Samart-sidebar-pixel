@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.3.0] - 2026-11-29
+
+### Fixed
+
+- The app rail no longer clips its last row: the panel height now accounts for the 84 dp Controls
+  button instead of the old 68 dp.
+- Quick Controls expands from a single animation trigger; the toggle no longer starts the
+  animation inside a state updater and reports its expanded state to accessibility services.
+- The settings screen no longer drops the AppState subscription dependencies, so permission
+  state and the theme are re-read correctly when the app returns to the foreground.
+
+### Changed
+
+- Release builds are signed again: the release signing config falls back to the committed key and
+  accepts `SIDEBAR_KEYSTORE_PATH` / `SIDEBAR_STORE_PASSWORD` / `SIDEBAR_KEY_ALIAS` /
+  `SIDEBAR_KEY_PASSWORD` from the environment.
+- CI now runs on every branch and pull request, lints, builds a release APK, verifies the embedded
+  JavaScript bundle and the signature, and publishes a release from `main`.
+
 ## [2.2.0] - 2026-11-12
 
 ### Added

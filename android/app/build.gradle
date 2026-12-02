@@ -92,8 +92,8 @@ android {
         applicationId 'com.alkisstam.sidebar'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 17
-        versionName "2.2.0"
+        versionCode 18
+        versionName "2.3.0"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
     }
@@ -105,10 +105,12 @@ android {
             keyPassword 'android'
         }
         release {
-            storeFile file('my-release-key.keystore')
-            storePassword findProperty('SIDEBAR_STORE_PASSWORD') ?: ''
-            keyAlias 'sidebar'
-            keyPassword findProperty('SIDEBAR_KEY_PASSWORD') ?: ''
+            // CI can inject a private key; without one the committed key is used so every build
+            // keeps the same signature and installs over the previous release.
+            storeFile file(System.getenv("SIDEBAR_KEYSTORE_PATH") ?: "debug.keystore")
+            storePassword System.getenv("SIDEBAR_STORE_PASSWORD") ?: "android"
+            keyAlias System.getenv("SIDEBAR_KEY_ALIAS") ?: "androiddebugkey"
+            keyPassword System.getenv("SIDEBAR_KEY_PASSWORD") ?: "android"
         }
     }
     buildTypes {

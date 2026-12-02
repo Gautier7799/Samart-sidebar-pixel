@@ -152,16 +152,15 @@ export default function Index() {
   const expandAnim = useRef(new Animated.Value(0)).current;
 
   const toggleQuickControls = useCallback(() => {
-    setQuickControlsExpanded(prev => {
-      Animated.timing(expandAnim, {
-        toValue: prev ? 0 : 1,
-        duration: 200,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: false,
-      }).start();
-      return !prev;
-    });
-  }, [expandAnim]);
+    const next = !quickControlsExpanded;
+    setQuickControlsExpanded(next);
+    Animated.timing(expandAnim, {
+      toValue: next ? 1 : 0,
+      duration: 200,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: false,
+    }).start();
+  }, [expandAnim, quickControlsExpanded]);
 
   const applyHex = useCallback(() => {
     const hex = hexInput.startsWith("#") ? hexInput : "#" + hexInput;
@@ -204,7 +203,7 @@ export default function Index() {
       setWritePerm(write);
       setUsagePerm(usage);
     });
-  }, []);
+  }, [expandAnim, setThemeChoice]);
 
   // AppState listener — re-registered whenever changeTab changes (it's memoised, so rarely).
   useEffect(() => {
@@ -227,7 +226,7 @@ export default function Index() {
       appState.current = next;
     });
     return () => sub.remove();
-  }, [changeTab]);
+  }, [changeTab, expandAnim, setThemeChoice]);
 
   useEffect(() => {
     if (activeTab === "apps") appsTabMountedRef.current = true;
@@ -827,7 +826,12 @@ export default function Index() {
             <View style={s.section}>
               <Text style={s.sectionTitle}>Quick Controls</Text>
               {/* Quick controls header — enable toggle + expand/collapse */}
-              <Pressable style={s.row} onPress={toggleQuickControls}>
+              <Pressable
+                style={s.row}
+                onPress={toggleQuickControls}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: quickControlsExpanded }}
+              >
                 <Text style={[s.rowLabel, { flex: 1 }]}>Enable Quick Controls</Text>
                 <View onStartShouldSetResponder={() => true}>
                   <Switch
